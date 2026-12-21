@@ -1,4 +1,7 @@
 glowingblue-date-filters:
+  api:
+    invalid_created_range_message: "Der Filter {filter} erwartet zwei ISO-8601-Zeitpunkte, start..end, mit dem Ende nach dem Start."
+
   admin:
     permissions:
       view_date_filter_label: Datumsfilter im Forum anzeigen

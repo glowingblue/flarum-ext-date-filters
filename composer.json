@@ -10,7 +10,12 @@
     "type": "flarum-extension",
     "license": "MIT",
     "require": {
-        "flarum/core": "^2.0.0"
+        "flarum/core": "^2.1.0"
+    },
+    "conflict": {
+        "flarum/tags": "<2.1.0",
+        "flarum/sticky": "<2.1.0",
+        "flarum/subscriptions": "<2.1.0"
     },
     "authors": [
         {
@@ -91,7 +96,10 @@
         "test:setup": "Sets up a database for use with integration tests. Execute this only once."
     },
     "require-dev": {
-        "flarum/phpstan": "^2.0.0",
-        "flarum/testing": "^2.0.0"
+        "flarum/phpstan": "^2.1.0",
+        "flarum/testing": "^2.1.0",
+        "flarum/tags": "^2.1.0",
+        "flarum/sticky": "^2.1.0",
+        "flarum/subscriptions": "^2.1.0"
     }
 }

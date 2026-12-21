@@ -3,7 +3,7 @@ import { IFormModalAttrs } from 'flarum/common/components/FormModal';
 import FormModal from 'flarum/common/components/FormModal';
 import Button from 'flarum/common/components/Button';
 import ItemList from 'flarum/common/utils/ItemList';
-import { isValidDay, utcToday } from '../utils/createDateRangeUtil';
+import { isValidDay, localToday } from '../utils/createDateRangeUtil';
 
 import type Mithril from 'mithril';
 
@@ -14,8 +14,8 @@ export interface ICustomDateRangeModalAttrs extends IFormModalAttrs {
 export default class CustomDateRangeModal<
 	CustomAttrs extends ICustomDateRangeModalAttrs = ICustomDateRangeModalAttrs,
 > extends FormModal<CustomAttrs> {
-	protected start = utcToday();
-	protected end = utcToday();
+	protected start = localToday();
+	protected end = localToday();
 
 	private pendingApply: { start: string; end: string } | null = null;
 
@@ -49,7 +49,7 @@ export default class CustomDateRangeModal<
 	}
 
 	body(): JSX.Element {
-		const maxEnd = utcToday();
+		const maxEnd = localToday();
 
 		return (
 			<div>

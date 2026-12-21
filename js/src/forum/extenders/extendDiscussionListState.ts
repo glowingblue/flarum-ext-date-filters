@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import { extend } from 'flarum/common/extend';
+import { extend, override } from 'flarum/common/extend';
 import DiscussionListState from 'flarum/forum/states/DiscussionListState';
 import DateFilter from '../../common/DateFilter';
 import { createCustomDateRange, createPresetDateRange } from '../utils/createDateRangeUtil';
@@ -36,14 +36,26 @@ export default function extendDiscussionListState() {
 		if (created) {
 			// Turn gambits in the search (such as a typed `created:`) into filters
 			// now, rather than when the store sends the request, so the selected
-			// range is set after them and wins.
+			// range replaces a typed one.
 			if (params.filter.q) {
 				params.filter = app.search.gambits.apply('discussions', params.filter);
 			}
 
-			params.filter.created = created;
-		} else {
 			delete params.filter.created;
+			params.filter.createdRange = created;
 		}
+	});
+
+	// The server renders a date-filtered list with UTC days, not knowing the
+	// browser's timezone, so that list is requested again. The rest of the
+	// preloaded document, such as a tag page's tags, still goes to the store.
+	override(DiscussionListState.prototype, 'refresh', function (this: DiscussionListState, original: (page?: number) => Promise<void>, page?: number) {
+		const filter = this.requestParams().filter as Record<string, unknown> | undefined;
+
+		if (app.search.state.params().date && filter?.createdRange) {
+			app.preloadedApiDocument();
+		}
+
+		return original(page);
 	});
 }

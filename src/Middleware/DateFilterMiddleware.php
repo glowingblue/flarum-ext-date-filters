@@ -21,8 +21,15 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class DateFilterMiddleware implements MiddlewareInterface
 {
+    // The viewer's timezone isn't known here: with a date filter, the forum
+    // frontend loads the list again with days bounded in the browser's timezone.
     private const TZ = 'UTC';
     private const FORMAT = 'Y-m-d';
+    private const INSTANT = 'Y-m-d\\TH:i:s\\Z';
+
+    // Days whose bounds stay within four-digit years in any timezone.
+    private const FIRST_DAY = '1000-01-01';
+    private const LAST_DAY = '9998-12-31';
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
@@ -55,7 +62,7 @@ class DateFilterMiddleware implements MiddlewareInterface
 
     private function shouldApplyDateFilter(array $params): bool
     {
-        return isset($params['date']) && $params['date'] !== '' && !isset($params['filter']['created']);
+        return is_string($params['date'] ?? null) && $params['date'] !== '' && !isset($params['filter']['createdRange']);
     }
 
     private function createdValueFromDateKey(?string $dateKey, array $params): ?string
@@ -84,13 +91,23 @@ class DateFilterMiddleware implements MiddlewareInterface
 
         [$start, $endExclusive] = $ranges[$dateKey]($now);
 
-        return $start->toDateString().'..'.$endExclusive->toDateString();
+        return $this->rangeValue($start, $endExclusive);
+    }
+
+    private function rangeValue(CarbonImmutable $start, CarbonImmutable $endExclusive): string
+    {
+        return $start->utc()->format(self::INSTANT).'..'.$endExclusive->utc()->format(self::INSTANT);
     }
 
     private function applyCreatedToFilter(array $params, string $createdValue): array
     {
-        $params['filter'] = array_merge($params['filter'] ?? [], [
-            'created' => $createdValue,
+        $filter = is_array($params['filter'] ?? null) ? $params['filter'] : [];
+
+        // The selected range replaces a typed `created:`, as in the frontend.
+        unset($filter['created']);
+
+        $params['filter'] = array_merge($filter, [
+            'createdRange' => $createdValue,
         ]);
 
         return $params;
@@ -116,9 +133,7 @@ class DateFilterMiddleware implements MiddlewareInterface
             return null;
         }
 
-        $endExclusive = $end->addDay();
-
-        return $start->toDateString().'..'.$endExclusive->toDateString();
+        return $this->rangeValue($start, $end->addDay());
     }
 
     private function parseDate(string $value): ?CarbonImmutable
@@ -133,7 +148,7 @@ class DateFilterMiddleware implements MiddlewareInterface
             return null;
         }
 
-        if ($date->format(self::FORMAT) !== $value) {
+        if ($date->format(self::FORMAT) !== $value || $value < self::FIRST_DAY || $value > self::LAST_DAY) {
             return null;
         }
 

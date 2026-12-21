@@ -141,6 +141,62 @@ class DateFilterMiddlewareTest extends TestCase
     }
 
     #[Test]
+    public function string_filter_param_does_not_fail(): void
+    {
+        $response = $this->send(
+            $this->request('GET', '/')
+                ->withQueryParams(['date' => 'today', 'filter' => 'x'])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $payload = $this->extractJsonPayload((string) $response->getBody());
+        $this->assertSame(['12'], array_column($payload['apiDocument']['data'] ?? [], 'id'));
+    }
+
+    #[Test]
+    public function array_date_param_returns_all_discussions(): void
+    {
+        $response = $this->send(
+            $this->request('GET', '/')
+                ->withQueryParams(['date' => ['today']])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $payload = $this->extractJsonPayload((string) $response->getBody());
+        $this->assertCount(12, $payload['apiDocument']['data'] ?? []);
+    }
+
+    #[Test]
+    public function selected_range_replaces_a_created_filter(): void
+    {
+        $response = $this->send(
+            $this->request('GET', '/')
+                ->withQueryParams(['date' => 'today', 'filter' => ['created' => Carbon::now()->subDays(30)->toDateString()]])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $payload = $this->extractJsonPayload((string) $response->getBody());
+        $this->assertSame(['12'], array_column($payload['apiDocument']['data'] ?? [], 'id'));
+    }
+
+    #[Test]
+    public function custom_range_ending_on_the_last_four_digit_day_returns_all_discussions(): void
+    {
+        $response = $this->send(
+            $this->request('GET', '/')
+                ->withQueryParams(['date' => 'custom', 'start' => '2026-01-01', 'end' => '9999-12-31'])
+        );
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $payload = $this->extractJsonPayload((string) $response->getBody());
+        $this->assertCount(12, $payload['apiDocument']['data'] ?? []);
+    }
+
+    #[Test]
     public function unknown_date_preset_returns_all_discussions(): void
     {
         $response = $this->send(
