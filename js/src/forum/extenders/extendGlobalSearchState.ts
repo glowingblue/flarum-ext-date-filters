@@ -7,14 +7,13 @@ import DateFilter from '../../common/DateFilter';
 export default function extendGlobalSearchState() {
 	extend(GlobalSearchState.prototype, 'stickyParams', function (params: Record<string, string>): void {
 		const date = m.route.param('date');
-		if (date) params.date = date;
+		const custom = date === DateFilter.CUSTOM_DATE_PRESET;
 
-		const start = m.route.param('start');
-		const end = m.route.param('end');
-		if (date === DateFilter.CUSTOM_DATE_PRESET) {
-			if (start) params.start = start;
-			if (end) params.end = end;
-		}
+		// Kept without a value, as core does for sort: PaginatedListState.paramsChanged()
+		// compares only the keys it is given, so a dropped key would keep the old range.
+		params.date = date || undefined;
+		params.start = (custom && m.route.param('start')) || undefined;
+		params.end = (custom && m.route.param('end')) || undefined;
 	});
 
 	GlobalSearchState.prototype.changeDate = function (date: string, range?: { start?: string; end?: string }): void {
