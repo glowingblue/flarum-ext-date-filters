@@ -1,11 +1,10 @@
 import type { DatePresetId } from '../../common/DateFilter';
+export declare function localToday(): string;
+export declare function startOfLocalDay(day: string): string;
 /**
- * Days are UTC days: discussion timestamps are stored in UTC, core's
- * `created` filter compares against them as-is, and the server works out
- * the same presets in UTC when it renders a page. Using the browser's
- * local day here would give different results from a page load.
+ * Each end is converted on its own: a day across a DST change isn't 24 hours.
  */
-export declare function utcToday(): string;
+export declare function localDayRange(start: string, endExclusive: string): string;
 export declare function addDays(day: string, days: number): string;
 /**
  * Whether the value is a real calendar day written as YYYY-MM-DD.
